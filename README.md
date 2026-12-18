@@ -221,6 +221,12 @@ completed.
 
 ## Production and handover
 
+For the shared Oracle server, follow the [deployment guide](docs/DEPLOYMENT.md).
+The repository-root `deploy.sh` handles subsequent deployments, including a
+required encrypted backup, app-specific maintenance/worker control, locked
+dependency installation, migrations, asset builds and an HTTPS health check.
+It can be invoked over SSH from CI after tests pass.
+
 Use a maintained VPS with Nginx, PHP-FPM, MySQL, and HTTPS. The development
 Compose configuration is not hardened for Internet exposure.
 
