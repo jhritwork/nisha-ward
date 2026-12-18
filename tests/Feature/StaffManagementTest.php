@@ -12,6 +12,45 @@ class StaffManagementTest extends TestCase
 {
     use RefreshDatabase;
 
+    public function test_admin_navigation_is_grouped_and_marks_the_current_section_on_nested_pages(): void
+    {
+        $admin = User::factory()->create(['role' => 'admin']);
+
+        $response = $this->actingAs($admin)->get('/admin/activities/create')->assertOk()
+            ->assertSee('data-bs-target="#admin-navigation"', false)
+            ->assertSee('aria-controls="admin-navigation" aria-expanded="false"', false)
+            ->assertSee('class="collapse d-lg-block" id="admin-navigation"', false)
+            ->assertSeeInOrder(['Overview', 'Dashboard', 'Content', 'Member Profile', 'My Work', 'Office', 'Citizen Requests', 'Account', 'My account', 'Staff accounts'])
+            ->assertSee('href="'.route('admin.settings.edit').'"', false)
+            ->assertSee('href="'.route('admin.users.index').'"', false)
+            ->assertSee('Signed in as')
+            ->assertSee($admin->name);
+
+        $this->assertMatchesRegularExpression(
+            '~aria-current="page"\s+href="'.preg_quote(route('admin.activities.index'), '~').'"~',
+            $response->getContent(),
+        );
+    }
+
+    public function test_assistant_menu_keeps_account_access_but_hides_admin_only_links(): void
+    {
+        $assistant = User::factory()->create(['role' => 'assistant']);
+
+        $response = $this->actingAs($assistant)->get('/admin/account')->assertOk()
+            ->assertSee('href="'.route('admin.requests.index').'"', false)
+            ->assertDontSee('href="'.route('admin.settings.edit').'"', false)
+            ->assertDontSee('href="'.route('admin.users.index').'"', false)
+            ->assertSee('action="'.route('logout').'"', false);
+
+        $this->assertMatchesRegularExpression(
+            '~aria-current="page"\s+href="'.preg_quote(route('admin.account.edit'), '~').'"~',
+            $response->getContent(),
+        );
+
+        $this->post('/logout')->assertRedirect('/');
+        $this->get('/login')->assertOk()->assertDontSee('id="admin-navigation"', false);
+    }
+
     public function test_admin_can_manage_staff_but_cannot_deactivate_or_demote_self(): void
     {
         $admin = User::factory()->create(['role' => 'admin']);

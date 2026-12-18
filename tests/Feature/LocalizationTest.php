@@ -90,7 +90,9 @@ class LocalizationTest extends TestCase
             '/admin/requests' => 'नागरिक अनुरोध',
         ] as $url => $heading) {
             $this->get($url)->assertOk()->assertSee($heading)->assertSee('Save changes')
-                ->assertSee('मेरा खाता')->assertSee('कर्मचारी खाते');
+                ->assertSee('मेरा खाता')->assertSee('कर्मचारी खाते')
+                ->assertSee('मेनू')->assertSee('अवलोकन')->assertSee('सामग्री')
+                ->assertSee('इस नाम से प्रवेश किया है');
         }
 
         $this->put('/admin/profile', ['name' => 'Read more', 'designation' => 'Ward Member'])

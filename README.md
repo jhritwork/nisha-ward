@@ -49,6 +49,8 @@ are not required.
 
    Afterwards, manage staff under **Admin → Users**. Administrators can
    create accounts, change roles, reset passwords, and deactivate staff.
+   On mobile, open **Menu** to access grouped navigation, your account,
+   and sign out. Desktop navigation remains visible in the sidebar.
    Assistants cannot manage other accounts. Everyone can change their own
    password under **My account**. Sensitive changes require the current
    administrator/account password; password and access changes revoke
