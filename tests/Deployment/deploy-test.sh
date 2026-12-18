@@ -72,10 +72,21 @@ case "$name" in
             printf '200'
         fi
         ;;
+    sudo)
+        if [ "$3" = stop ]; then
+            if [ -e worker.stopped ]; then
+                printf 'ERROR (not running)\n' >&2
+                exit 2
+            fi
+            touch worker.stopped
+        elif [ "$3" = start ]; then
+            rm worker.stopped
+        fi
+        ;;
 esac
 STUB
 chmod +x "$TEST_ROOT/bin/command-double"
-for command in id git php8.4 composer npm curl sudo; do
+for command in id git php8.4 composer npm curl sudo mysql mysqldump; do
     ln -s command-double "$TEST_ROOT/bin/$command"
 done
 
@@ -101,6 +112,8 @@ SESSION_COOKIE=nisha_ward_session
 SESSION_SECURE_COOKIE=true
 CACHE_STORE=database
 QUEUE_CONNECTION=database
+BACKUPS_ENABLED=true
+BACKUP_PASSWORD=not-a-real-password-for-tests
 ENV
     EVENTS="$APP/events"
     : > "$EVENTS"
@@ -157,6 +170,8 @@ for scenario in backup-failure migration-failure missing-assets health-failure h
     [ -f "$APP/storage/framework/down" ]
     [ ! -e "$APP/storage/framework/deploy.lock" ]
     assert_absent "$EVENTS" 'supervisorctl start'
+    assert_absent "$APP/output" 'ERROR (not running)'
+    [ "$(grep -Fc 'supervisorctl stop' "$EVENTS")" -eq 1 ]
     if [ "$scenario" = backup-failure ]; then
         assert_absent "$EVENTS" 'git merge --ff-only'
         assert_absent "$EVENTS" 'composer install'
@@ -202,3 +217,19 @@ expect_failure already-down
 assert_has "$APP/output" 'App is already in maintenance mode'
 assert_absent "$EVENTS" 'supervisorctl'
 printf 'PASS: existing maintenance operation left untouched\n'
+
+fixture backups-disabled
+printf '\nBACKUPS_ENABLED=false\n' >> "$APP/.env"
+expect_failure backups-disabled
+assert_has "$APP/output" 'Invalid or missing deployment setting: BACKUPS_ENABLED'
+assert_absent "$EVENTS" 'artisan down'
+assert_absent "$EVENTS" 'supervisorctl stop'
+printf 'PASS: disabled backups rejected without taking the site offline\n'
+
+fixture backup-password-missing
+printf '\nBACKUP_PASSWORD=\n' >> "$APP/.env"
+expect_failure backup-password-missing
+assert_has "$APP/output" 'BACKUP_PASSWORD of at least 16 characters'
+assert_absent "$EVENTS" 'artisan down'
+assert_absent "$EVENTS" 'supervisorctl stop'
+printf 'PASS: missing backup password rejected without taking the site offline\n'

@@ -8,6 +8,7 @@ WORKER="nisha_ward-worker"
 LOCK_DIR="$APP_DIR/storage/framework/deploy.lock"
 LOCK_HELD=0
 DEPLOY_STARTED=0
+WORKER_STOPPED=0
 HEALTH_URL=""
 
 log() {
@@ -36,7 +37,7 @@ cleanup() {
         if ! artisan down --retry=60; then
             log "ERROR: Could not enforce maintenance mode. Inspect this app immediately."
         fi
-        if ! worker stop; then
+        if [ "$WORKER_STOPPED" -eq 0 ] && ! worker stop; then
             log "ERROR: Could not confirm the new app's worker is stopped. Inspect Supervisor."
         fi
     fi
@@ -65,7 +66,7 @@ main() {
     [ "$(id -u)" -ne 0 ] || fail "Run as the application owner, not root."
 
     cd "$APP_DIR"
-    for command in "$PHP_BIN" "$COMPOSER_BIN" git npm curl sudo; do
+    for command in "$PHP_BIN" "$COMPOSER_BIN" git npm curl sudo mysql mysqldump; do
         command -v "$command" >/dev/null || fail "Missing command: $command"
     done
     [ -f .env ] || fail "Missing .env. Complete the first installation first."
@@ -94,10 +95,15 @@ main() {
             "SESSION_SECURE_COOKIE" => "true",
             "CACHE_STORE" => "database",
             "QUEUE_CONNECTION" => "database",
+            "BACKUPS_ENABLED" => "true",
         ];
         foreach ($expected as $key => $value) {
             if (($values[$key] ?? null) !== $value) {
                 fwrite(STDERR, "[deploy] Invalid or missing deployment setting: ".$key.PHP_EOL);
+                exit(1);
+            }
+            if (strlen($values["BACKUP_PASSWORD"] ?? "") < 16) {
+                fwrite(STDERR, "[deploy] Set a private BACKUP_PASSWORD of at least 16 characters before deployment.".PHP_EOL);
                 exit(1);
             }
         }
@@ -161,7 +167,20 @@ main() {
                 exit(1);
             }
         }
+        if (config("backup.enabled") !== true
+            || ! is_string(config("backup.password"))
+            || strlen(config("backup.password")) < 16) {
+            fwrite(STDERR, "[deploy] Enable backups and configure a BACKUP_PASSWORD of at least 16 characters.".PHP_EOL);
+            exit(1);
+        }
+        if (! extension_loaded("zip") || ! ZipArchive::isEncryptionMethodSupported(ZipArchive::EM_AES_256)) {
+            fwrite(STDERR, "[deploy] PHP CLI requires the ZIP extension with AES-256 encryption support.".PHP_EOL);
+            exit(1);
+        }
     '
+
+    [ ! -e storage/app/private/backups/.operations.lock ] ||
+        fail "A backup operation lock exists. Inspect active operations; do not delete the lock blindly."
 
     log "Fetching main; current revision: $(git rev-parse HEAD)"
     git fetch --no-tags origin main
@@ -178,6 +197,7 @@ main() {
     DEPLOY_STARTED=1
     artisan down --retry=60
     worker stop
+    WORKER_STOPPED=1
 
     artisan portfolio:backup --require-maintenance
 
@@ -200,6 +220,7 @@ main() {
         --output /dev/null --write-out '%{http_code}' "$HEALTH_URL")"
     [ "$status" = 200 ] || fail "HTTPS health check returned $status, expected 200."
 
+    WORKER_STOPPED=0
     worker start
     worker status
     DEPLOY_STARTED=0

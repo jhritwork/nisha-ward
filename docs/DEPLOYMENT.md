@@ -346,6 +346,12 @@ currently deployed code before updating the checkout. If backup creation fails
 or is disabled, deployment fails closed. It does not configure off-host storage
 or claim that a checksum check is a successful restore drill.
 
+Before maintenance begins, the script checks backup enablement, password
+presence/minimum length, PHP CLI ZIP/AES support, MySQL client availability and
+an existing backup-operation lock. These checks do not prove MySQL privileges,
+available disk space or archive creation; the real backup must still succeed.
+Passwords are never printed.
+
 For a restore drill, provision only the documented isolated
 `ward_portfolio_testing` database and its required permissions deliberately.
 The live app user is not given access to the existing application's database.
@@ -444,6 +450,33 @@ This repository supplies the server-side script and invocation, not an enabled
 provider-specific workflow or a claim that CI secrets have been configured.
 
 ## 11. Failure recovery
+
+### Backup failed before code was updated
+
+If the output stops at `portfolio:backup`, before `git merge`, dependency
+installation or migrations, the previously deployed code and schema are still
+in place. Provided no unrelated operation is in progress, restore that version:
+
+```sh
+cd /var/www/nisha_ward
+php8.4 artisan up --no-interaction &&
+sudo -A /usr/bin/supervisorctl start nisha_ward-worker &&
+sudo -A /usr/bin/supervisorctl status nisha_ward-worker
+curl -f https://nisha.relaxbuddy.in/up
+```
+
+Check `BACKUPS_ENABLED=true` and a private `BACKUP_PASSWORD` of at least 16
+characters in `.env`, then run `php8.4 artisan config:clear --no-interaction`.
+Do not post the password or the full environment file in logs or support chats.
+On the original script, `ERROR (not running)` during cleanup means the already
+stopped worker received a second stop request; it is not the backup failure.
+
+If settings are correct, inspect CLI ZIP/AES support, `mysqldump` availability,
+disk space, backup directory permissions and any operation lock. Never remove
+an operation lock without confirming no backup/restore process is active and
+reviewing retained recovery state.
+
+### Failure during or after code update
 
 Before maintenance begins, a failure leaves the running app alone apart from
 refreshing its own configuration cache. After maintenance begins, the script
