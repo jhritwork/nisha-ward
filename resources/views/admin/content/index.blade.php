@@ -1,0 +1,10 @@
+@extends('layouts.admin')
+@section('title', __(\App\Support\ContentType::LABELS[$kind]))
+@section('content')
+<div class="d-flex justify-content-between align-items-center gap-3 mb-4"><div><p class="eyebrow">{{ __('Portfolio') }}</p><h1 class="admin-title mb-0">{{ __(\App\Support\ContentType::LABELS[$kind]) }}</h1></div><a class="btn btn-primary" href="{{ route('admin.'.$kind.'.create') }}">+ {{ __('Create') }}</a></div>
+<form class="d-flex gap-2 mb-4"><label class="visually-hidden" for="q">{{ __('Search content') }}</label><input class="form-control" id="q" name="q" value="{{ request('q') }}" placeholder="{{ __('Search by title') }}" maxlength="150"><button class="btn btn-outline-dark">{{ __('Search') }}</button></form>
+<div class="form-section p-0 overflow-hidden"><div class="table-responsive"><table class="table mb-0"><thead><tr><th>{{ __('Title') }}</th><th>{{ __('Publication') }}</th><th>{{ __('Updated') }}</th><th><span class="visually-hidden">{{ __('Actions') }}</span></th></tr></thead><tbody>
+@forelse($items as $item)<tr><td><a class="fw-semibold" href="{{ route('admin.'.$kind.'.edit', $item->id) }}">{{ $item->title }}</a>@if($item->status)<br><span class="status status-{{ $item->status }}">{{ __(ucwords(str_replace('_',' ',$item->status))) }}</span>@endif</td><td><strong>{{ __($item->publicationState()) }}</strong>@if($item->publicationState()==='Draft')<br><span class="small text-muted">{{ __('Not visible publicly') }}</span>@endif</td><td class="small">{{ $item->updated_at->timezone($branding['timezone'])->locale(app()->getLocale())->translatedFormat('d M Y') }}</td><td><a href="{{ route('admin.'.$kind.'.edit', $item->id) }}">{{ __('Edit / publish') }}<span class="visually-hidden"> {{ $item->title }}</span> →</a><br><a class="small" href="{{ route('admin.'.$kind.'.preview', $item->id) }}" target="_blank" rel="noopener">{{ __('Private preview') }} ↗</a></td></tr>
+@empty<tr><td colspan="4" class="p-4 text-muted">{{ __('Nothing here yet. Create an approved update to get started.') }}</td></tr>@endforelse
+</tbody></table></div></div>{{ $items->links() }}
+@endsection
