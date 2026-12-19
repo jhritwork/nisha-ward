@@ -150,6 +150,19 @@ Supply authorized party/site logos and favicon, or retain text-only
 branding. Changing party settings does not rewrite profile content,
 historic photos, citizen data, or semantic request-status colours.
 
+To try a single leadership image strip, use **Admin → Website Settings →
+Leadership banner**. Upload an authorized JPG/PNG/WebP (maximum 5 MB;
+recommended 1600 × 220 pixels), supply its description, and save. It appears
+below navigation and above the homepage hero when **Show party identity
+publicly** is enabled. The strip matches the hero's outer width and rounded
+corners. Desktop images use their natural aspect ratio without a height cap;
+phones retain a 120-pixel height cap.
+Use the recommended wide aspect ratio to fill the strip; taller artwork
+leaves side space rather than cropping portraits or embedded text.
+The full image scales without cropping on mobile;
+avoid small embedded text. Replace or remove it independently of the member
+portrait and hero background. Individual leader management is not included.
+
 Manage the homepage banner under **Admin → Member Profile → Homepage
 banner**. Upload an approved JPG/PNG/WebP (maximum 5 MB; recommended
 1920 × 900 pixels) and provide an image description. The image is cropped

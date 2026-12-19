@@ -2,9 +2,11 @@
 
 namespace App\Http\Requests;
 
+use App\Models\Setting;
 use App\Support\Brand;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
 
 class SaveBrandingRequest extends FormRequest
 {
@@ -46,6 +48,13 @@ class SaveBrandingRequest extends FormRequest
             'remove_party_logo' => ['nullable', 'boolean'],
             'remove_site_logo' => ['nullable', 'boolean'],
             'remove_favicon' => ['nullable', 'boolean'],
+            'leadership_banner' => ['nullable', 'image', 'mimes:png,jpg,jpeg,webp', 'extensions:png,jpg,jpeg,webp', 'max:5120'],
+            'leadership_banner_alt' => [
+                Rule::requiredIf(fn (): bool => $this->hasFile('leadership_banner')
+                    || ($this->exists('leadership_banner_alt') && ! $this->boolean('remove_leadership_banner') && Setting::branding()['leadership_banner'] !== null)),
+                'nullable', 'string', 'max:255',
+            ],
+            'remove_leadership_banner' => ['nullable', 'boolean'],
         ];
     }
 }

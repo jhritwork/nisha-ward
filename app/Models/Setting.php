@@ -26,6 +26,8 @@ class Setting extends Model
             'party_logo' => null,
             'site_logo' => null,
             'favicon' => null,
+            'leadership_banner' => null,
+            'leadership_banner_alt' => null,
             'timezone' => 'Asia/Kolkata',
         ], static::where('key', 'branding')->value('value') ?? []);
     }

@@ -23,19 +23,26 @@ class SettingsController extends Controller
 
     public function update(SaveBrandingRequest $request): RedirectResponse
     {
-        $data = array_replace(Setting::branding(), $request->safe()->except(['party_logo', 'site_logo', 'favicon', 'remove_party_logo', 'remove_site_logo', 'remove_favicon']));
+        $data = array_replace(Setting::branding(), $request->safe()->except(['party_logo', 'site_logo', 'favicon', 'leadership_banner', 'remove_party_logo', 'remove_site_logo', 'remove_favicon', 'remove_leadership_banner']));
         $data['show_party'] = $request->boolean('show_party');
         $removePaths = [];
         $newPaths = [];
         try {
-            foreach (['party_logo', 'site_logo', 'favicon'] as $field) {
+            foreach (['party_logo', 'site_logo', 'favicon', 'leadership_banner'] as $field) {
                 $oldPath = $data[$field];
                 if ($request->boolean('remove_'.$field)) {
                     $data[$field] = null;
                 }
                 if ($request->hasFile($field)) {
-                    $data[$field] = $request->file($field)->store('branding', 'public');
-                    $newPaths[] = $data[$field];
+                    $path = $request->file($field)->store('branding', 'public');
+                    if ($path === false) {
+                        throw new \RuntimeException('Unable to store the branding image.');
+                    }
+                    $data[$field] = $path;
+                    $newPaths[] = $path;
+                }
+                if ($request->boolean('remove_leadership_banner') && ! $request->hasFile('leadership_banner')) {
+                    $data['leadership_banner_alt'] = null;
                 }
                 if ($oldPath && $oldPath !== $data[$field]) {
                     $removePaths[] = $oldPath;

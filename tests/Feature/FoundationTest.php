@@ -119,6 +119,69 @@ class FoundationTest extends TestCase
         $this->put('/admin/settings', ['site_title' => 'Office', 'show_party' => 0, 'primary_color' => ['malformed'], 'secondary_color' => '#176B3A', 'accent_color' => '#FFB347', 'timezone' => 'Asia/Kolkata'])->assertSessionHasErrors('primary_color');
     }
 
+    public function test_leadership_banner_can_be_replaced_hidden_and_removed_without_changing_the_member(): void
+    {
+        Storage::fake('public');
+        $member = MemberProfile::create(['name' => 'Approved Member', 'designation' => 'Ward Member']);
+        $this->actingAs(User::factory()->create(['role' => 'admin']));
+        $data = [
+            'site_title' => 'Office', 'party_name' => 'Approved Party', 'show_party' => 1,
+            'primary_color' => '#C64F00', 'secondary_color' => '#176B3A',
+            'accent_color' => '#FFB347', 'timezone' => 'Asia/Kolkata',
+            'leadership_banner_alt' => 'Approved leadership portraits',
+        ];
+        $this->get('/')->assertOk()->assertDontSee('class="home-leadership-strip"', false);
+        $this->put('/admin/settings', [...$data, 'leadership_banner' => UploadedFile::fake()->image('leaders.jpg', 1600, 300)])
+            ->assertSessionHasNoErrors();
+        $original = Setting::branding()['leadership_banner'];
+        Storage::disk('public')->assertExists($original);
+        $this->get('/')->assertOk()->assertSeeInOrder(['class="home-leadership-strip"', 'class="home-banner '], false)
+            ->assertSee('alt="Approved leadership portraits"', false);
+        $this->get('/about')->assertOk()->assertDontSee('class="home-leadership-strip"', false);
+        $this->put('/admin/settings', $data)->assertSessionHasNoErrors();
+        $this->assertSame($original, Setting::branding()['leadership_banner']);
+        $this->put('/admin/settings', [...$data, 'show_party' => 0])->assertSessionHasNoErrors();
+        $this->get('/')->assertOk()->assertDontSee('class="home-leadership-strip"', false);
+        Storage::disk('public')->assertExists($original);
+        $this->put('/admin/settings', [...$data, 'leadership_banner' => UploadedFile::fake()->image('replacement.jpg', 1600, 300), 'remove_leadership_banner' => 1])
+            ->assertSessionHasNoErrors();
+        $replacement = Setting::branding()['leadership_banner'];
+        Storage::disk('public')->assertMissing($original);
+        Storage::disk('public')->assertExists($replacement);
+        $this->put('/admin/settings', [...$data, 'remove_leadership_banner' => 1])->assertSessionHasNoErrors();
+        Storage::disk('public')->assertMissing($replacement);
+        $this->assertNull(Setting::branding()['leadership_banner']);
+        $this->assertNull(Setting::branding()['leadership_banner_alt']);
+        $this->assertSame('Approved Member', $member->fresh()->name);
+    }
+
+    public function test_leadership_banner_requires_description_and_safe_images_and_is_admin_only(): void
+    {
+        Storage::fake('public');
+        $data = [
+            'site_title' => 'Office', 'party_name' => 'Approved Party', 'show_party' => 1,
+            'primary_color' => '#C64F00', 'secondary_color' => '#176B3A',
+            'accent_color' => '#FFB347', 'timezone' => 'Asia/Kolkata',
+        ];
+        $this->actingAs(User::factory()->create(['role' => 'assistant']))
+            ->put('/admin/settings', [...$data, 'leadership_banner' => UploadedFile::fake()->image('leaders.jpg')])
+            ->assertForbidden();
+        $this->actingAs(User::factory()->create(['role' => 'admin']))
+            ->put('/admin/settings', [...$data, 'leadership_banner' => UploadedFile::fake()->image('leaders.jpg')])
+            ->assertSessionHasErrors('leadership_banner_alt');
+        foreach ([
+            UploadedFile::fake()->create('leaders.svg', 1, 'image/svg+xml'),
+            UploadedFile::fake()->image('large.jpg')->size(5121),
+        ] as $image) {
+            $this->put('/admin/settings', [...$data, 'leadership_banner' => $image, 'leadership_banner_alt' => 'Approved leaders'])
+                ->assertSessionHasErrors('leadership_banner');
+        }
+        $this->assertSame([], Storage::disk('public')->allFiles());
+        $this->assertNull(Setting::branding()['leadership_banner']);
+        $this->withSession(['locale' => 'hi'])->get('/admin/settings')->assertOk()
+            ->assertSee('नेतृत्व बैनर')->assertSee('नेतृत्व बैनर का विवरण');
+    }
+
     public function test_brand_assets_and_neutral_mode_persist_in_shared_metadata(): void
     {
         Storage::fake('public');

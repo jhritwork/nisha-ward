@@ -4,6 +4,11 @@
 @endif
 @section('content')
 <div class="home-page">
+    @if($branding['show_party'] && $branding['leadership_banner'])
+        <div class="home-leadership-strip">
+            <img src="{{ Storage::disk('public')->url($branding['leadership_banner']) }}" alt="{{ $branding['leadership_banner_alt'] }}" fetchpriority="high">
+        </div>
+    @endif
     <section class="home-banner {{ $member->banner_image ? 'has-banner-image' : '' }}" aria-labelledby="home-heading">
         @if($member->banner_image)
             <img class="home-banner-image" src="{{ Storage::disk('public')->url($member->banner_image) }}" alt="{{ $member->banner_alt }}" fetchpriority="high">

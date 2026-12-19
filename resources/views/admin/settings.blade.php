@@ -15,5 +15,16 @@
 <div class="form-section"><h2>{{ __('Authorized logo assets') }}</h2>@foreach(['party_logo'=>'Party logo','site_logo'=>'Independent website logo','favicon'=>'Favicon (PNG only)'] as $field=>$label)
 @if($settings[$field])<img class="thumbnail mb-2" src="{{ Storage::disk('public')->url($settings[$field]) }}" alt="{{ __($label) }}"><div class="form-check mb-3"><input class="form-check-input" id="remove_{{ $field }}" name="remove_{{ $field }}" type="checkbox" value="1"><label for="remove_{{ $field }}" class="form-check-label">{{ __('Remove :asset', ['asset' => __(strtolower($label))]) }}</label></div>@endif
 <x-field :name="$field" :label="$label" type="file" :accept="$field === 'favicon' ? '.png' : '.png,.jpg,.jpeg,.webp'" :help="$field === 'favicon' ? 'PNG; maximum 512 KB.' : 'PNG, JPG or WebP; maximum 2 MB. No SVG files.'" />
-@endforeach</div><button class="btn btn-primary">{{ __('Save website settings') }}</button></form>
+@endforeach</div>
+<div class="form-section">
+    <h2>{{ __('Leadership banner') }}</h2>
+    <p class="small text-muted">{{ __('An optional image strip above the homepage introduction. Only upload an authorized banner. It appears when party identity is shown and is kept separate from the member portrait and homepage background.') }}</p>
+    @if($settings['leadership_banner'])
+        <img class="img-fluid rounded mb-3" src="{{ Storage::disk('public')->url($settings['leadership_banner']) }}" alt="{{ $settings['leadership_banner_alt'] }}">
+        <div class="form-check mb-3"><input class="form-check-input" id="remove_leadership_banner" name="remove_leadership_banner" type="checkbox" value="1" @checked(old('remove_leadership_banner'))><label class="form-check-label" for="remove_leadership_banner">{{ __('Remove leadership banner') }}</label></div>
+    @endif
+    <x-field name="leadership_banner" label="Leadership banner image" type="file" accept=".png,.jpg,.jpeg,.webp" help="JPG, PNG or WebP; maximum 5 MB. Recommended 1600 × 220 pixels. The full image scales down without cropping; keep text minimal and readable on mobile." />
+    <x-field name="leadership_banner_alt" label="Leadership banner description" :value="$settings['leadership_banner_alt']" maxlength="255" help="Required for a new banner. Describe the people shown and any important text for visitors using screen readers." />
+</div>
+<button class="btn btn-primary">{{ __('Save website settings') }}</button></form>
 @endsection
